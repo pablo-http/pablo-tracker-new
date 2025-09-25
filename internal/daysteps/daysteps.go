@@ -18,24 +18,29 @@ type DaySteps struct {
 }
 
 // Parse парсит строку формата "3456,3h00m" → шаги, длительность.
-func (ds *DaySteps) Parse(datastring string) (err error) {
+func (ds *DaySteps) Parse(datastring string) error {
 	parts := strings.Split(datastring, ",")
 	if len(parts) != 2 {
 		return errors.New("некорректный формат данных: ожидается 'шаги,длительность'")
 	}
 
-	steps, err := strconv.Atoi(strings.TrimSpace(parts[0]))
+	// ВАЖНО: пробелы вокруг шагов не допускаются
+	stepsStr := parts[0]
+	if stepsStr != strings.TrimSpace(stepsStr) {
+		return errors.New("некорректное количество шагов")
+	}
+	steps, err := strconv.Atoi(stepsStr)
 	if err != nil || steps <= 0 {
 		return errors.New("некорректное количество шагов")
 	}
 	ds.Steps = steps
 
+	// Длительность — можно триммить края
 	dur, err := time.ParseDuration(strings.TrimSpace(parts[1]))
 	if err != nil || dur <= 0 {
 		return errors.New("некорректная длительность")
 	}
 	ds.Duration = dur
-
 	return nil
 }
 
@@ -52,16 +57,13 @@ func (ds DaySteps) ActionInfo() (string, error) {
 	}
 
 	distKm := spentenergy.Distance(ds.Steps, ds.Height)
-	speed := spentenergy.MeanSpeed(ds.Steps, ds.Height, ds.Duration)
-
 	cals, err := spentenergy.WalkingSpentCalories(ds.Steps, ds.Weight, ds.Height, ds.Duration)
 	if err != nil {
 		return "", err
 	}
 
-	info := fmt.Sprintf(
-		"Тип активности: Ходьба\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f",
-		ds.Duration.Hours(), distKm, speed, cals,
-	)
-	return info, nil
+	return fmt.Sprintf(
+		"Количество шагов: %d.\nДистанция составила %.2f км.\nВы сожгли %.2f ккал.\n",
+		ds.Steps, distKm, cals,
+	), nil
 }
