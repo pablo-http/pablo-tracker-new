@@ -1,4 +1,4 @@
-module github.com/Yandex-Practicum/tracker
+module github.com/pablo-http/pablo-tracker-new
 
 go 1.24.1
 
